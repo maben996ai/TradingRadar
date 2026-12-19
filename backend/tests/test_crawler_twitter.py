@@ -111,3 +111,40 @@ class TestTwitterFetchLatestVideos:
             posts = await crawler.fetch_latest_items("12345")
 
         assert posts == []
+
+
+@respx.mock
+async def test_blipbird_resolves_handle_then_reads_timeline_by_id(monkeypatch):
+    from app.services.crawlers.twitter import settings
+
+    monkeypatch.setattr(settings, "twitter_provider", "blipbird")
+    monkeypatch.setattr(settings, "blipbird_api_key", "selected")
+    monkeypatch.setattr(settings, "twitterapi_io_api_key", "legacy")
+    profile = respx.get(
+        "https://api.blipbird.com/twitter/user/info", params={"userName": "testuser"}
+    ).respond(200, json=TWITTER_USER_OK)
+    timeline = respx.get(
+        "https://api.blipbird.com/twitter/user/last_tweets",
+        params={"userId": "12345", "includeReplies": "false"},
+    ).respond(200, json=TWITTER_TWEETS_OK)
+
+    source = await crawler.resolve_source("https://x.com/testuser")
+    posts = await crawler.fetch_latest_items(source.platform_id, limit=1)
+
+    assert [post.platform_id for post in posts] == ["tweet001"]
+    for route in (profile, timeline):
+        assert route.call_count == 1
+        assert route.calls.last.request.headers["X-API-Key"] == "selected"
+
+
+@respx.mock
+async def test_blipbird_never_reuses_legacy_key(monkeypatch):
+    from app.services.crawlers.twitter import settings
+
+    monkeypatch.setattr(settings, "twitter_provider", "blipbird")
+    monkeypatch.setattr(settings, "blipbird_api_key", "")
+    monkeypatch.setattr(settings, "twitterapi_io_api_key", "legacy")
+    with pytest.raises(ValueError, match="BLIPBIRD_API_KEY"):
+        await crawler.resolve_source("https://x.com/testuser")
+    assert await crawler.fetch_latest_items("12345") == []
+    assert not respx.calls

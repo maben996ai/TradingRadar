@@ -78,7 +78,8 @@ make down-v    # 停止并删除数据卷
 - `ACCESS_TOKEN_EXPIRE_MINUTES`：访问令牌有效期
 - `DEV_ACCOUNT_EMAIL` / `DEV_ACCOUNT_DISPLAY_NAME` / `DEV_ACCOUNT_PASSWORD`：本地开发默认账号
 - `YOUTUBE_API_KEY`：YouTube Data API v3 Key
-- `TWITTERAPI_IO_API_KEY`：TwitterAPI.io Key，用于 X/Twitter 信源解析和抓取
+- X/Twitter 信源可在服务端设置 `TWITTER_PROVIDER=blipbird` 和独立的 `BLIPBIRD_API_KEY`，重启后生效。按返回的用户和帖子计费，抓取数量限制在读取一页后生效。
+- 移除这两项即可恢复原有的 `TWITTERAPI_IO_API_KEY` 配置。TwitterAPI.io 已停服，旧密钥无法恢复抓取。
 - `JIN10_MCP_SERVER_URL` / `JIN10_MCP_BEARER_TOKEN` / `JIN10_MCP_PROTOCOL_VERSION`：金十数据 MCP 服务配置，用于金融时讯快讯同步
 - `FEISHU_APP_ID` / `FEISHU_APP_SECRET`：飞书图片上传能力，可选
 - `NGINX_CONF_FILE`：生产网关使用的 Nginx 配置文件
@@ -147,7 +148,7 @@ npm run build
 - `SECRET_KEY`
 - `POSTGRES_PASSWORD`
 - `YOUTUBE_API_KEY`
-- `TWITTERAPI_IO_API_KEY`
+- X 信源所选服务的密钥（使用 Blipbird 时还需设置 `TWITTER_PROVIDER=blipbird`）
 - 飞书相关密钥和 Webhook 配置
 
 ## 当前限制
