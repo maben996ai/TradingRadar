@@ -14,11 +14,27 @@ settings = get_settings()
 
 class TwitterCrawler(BaseCrawler):
     source_type = SourceType.TWITTER
-    base_url = "https://api.twitterapi.io"
+
+    @property
+    def _api_key(self) -> str:
+        if settings.twitter_provider == "blipbird":
+            return settings.blipbird_api_key.strip()
+        return settings.twitterapi_io_api_key.strip()
+
+    @property
+    def base_url(self) -> str:
+        if settings.twitter_provider == "blipbird":
+            return "https://api.blipbird.com"
+        return "https://api.twitterapi.io"
 
     async def resolve_source(self, url: str) -> SourceInfo:
-        if not settings.twitterapi_io_api_key:
-            raise ValueError("TWITTERAPI_IO_API_KEY is required to resolve X sources")
+        if not self._api_key:
+            name = (
+                "BLIPBIRD_API_KEY"
+                if settings.twitter_provider == "blipbird"
+                else "TWITTERAPI_IO_API_KEY"
+            )
+            raise ValueError(f"{name} is required to resolve X sources")
 
         username = self._extract_username(url)
         if username is None:
@@ -46,7 +62,7 @@ class TwitterCrawler(BaseCrawler):
         )
 
     async def fetch_latest_items(self, external_id: str, limit: int = 20) -> list[CrawledItem]:
-        if not settings.twitterapi_io_api_key:
+        if not self._api_key:
             return []
 
         payload = await self._get_json(
@@ -84,12 +100,12 @@ class TwitterCrawler(BaseCrawler):
             response = await client.get(
                 f"{self.base_url}{path}",
                 params=params,
-                headers={"X-API-Key": settings.twitterapi_io_api_key},
+                headers={"X-API-Key": self._api_key},
             )
             response.raise_for_status()
             payload = response.json()
         if not isinstance(payload, dict):
-            raise ValueError("Unexpected TwitterAPI.io response")
+            raise ValueError("Unexpected X provider response")
         return payload
 
     def _extract_username(self, url: str) -> str | None:

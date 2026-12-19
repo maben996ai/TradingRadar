@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -16,7 +17,9 @@ class Settings(BaseSettings):
     secret_key: str = "change-me-in-production"
     access_token_expire_minutes: int = 43200
     youtube_api_key: str = ""
+    twitter_provider: Literal["twitterapi", "blipbird"] = "twitterapi"
     twitterapi_io_api_key: str = ""
+    blipbird_api_key: str = ""
     jin10_mcp_server_url: str = "https://mcp.jin10.com/mcp"
     jin10_mcp_bearer_token: str = ""
     jin10_mcp_protocol_version: str = "2025-11-25"
